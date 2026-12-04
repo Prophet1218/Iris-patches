@@ -1,3 +1,9 @@
+## [1.2.1](https://github.com/Prophet1218/Iris-patches/compare/v1.2.0...v1.2.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* full-width top glass again, bar stands out on Reels ([09cc6e6](https://github.com/Prophet1218/Iris-patches/commit/09cc6e601d5ab58af9a1e268e6bbc0a42b44c3af))
+
 ## [1.2.0](https://github.com/Prophet1218/Iris-patches/compare/v1.1.2...v1.2.0) (2026-12-04)
 
 ### ✨ New Features
