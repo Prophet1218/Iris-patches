@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/Prophet1218/Iris-patches/compare/v1.0.3...v1.1.0) (2026-12-04)
+
+### ✨ New Features
+
+* collapsing bar, glass top bar through the status bar, magnified icons in the drop ([76449f1](https://github.com/Prophet1218/Iris-patches/commit/76449f1780721ef1078684fcd419429cbc45bfc8))
+
 ## [1.0.3](https://github.com/Prophet1218/Iris-patches/compare/v1.0.2...v1.0.3) (2026-12-04)
 
 ### 🐛 Bug Fixes
