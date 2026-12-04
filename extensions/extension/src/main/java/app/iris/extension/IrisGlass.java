@@ -93,6 +93,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     private LensEffect lens;
     private boolean night;
     private int selected = 0;
+    private int stage = Stage.FULL;
 
     private IrisGlass(Activity a) {
         act = a;
@@ -114,6 +115,8 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private void start() {
+        stage = Stage.begin(act);
+        if (stage >= Stage.OFF) return;
         decor = (FrameLayout) act.getWindow().getDecorView();
         content = decor.findViewById(android.R.id.content);
         tabBarId = act.getResources().getIdentifier("tab_bar", "id", act.getPackageName());
@@ -123,6 +126,8 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             return;
         }
         decor.getViewTreeObserver().addOnPreDrawListener(this);
+        // closing the app normally (or 10 s without trouble) counts as surviving
+        decor.postDelayed(() -> Stage.survived(act), 10000);
     }
 
     @Override
@@ -161,14 +166,24 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         }
         dump();
         buildGlass();
-        ViewGroup.LayoutParams lp = folded.getLayoutParams();
         origHeight = folded.getHeight();
-        if (lp != null) {
+        fold();
+        installed = true;
+    }
+
+    /** Folds Instagram's bar to zero height, or in the careful stage only makes it invisible. */
+    private void fold() {
+        if (stage >= Stage.NO_FOLD) {
+            if (folded.getAlpha() != 0f) folded.setAlpha(0f);
+            return;
+        }
+        ViewGroup.LayoutParams lp = folded.getLayoutParams();
+        if (lp != null && lp.height != 0) {
+            if (lp.height > 0) origHeight = lp.height;
             origLpHeight = lp.height;
             lp.height = 0;
             folded.setLayoutParams(lp);
         }
-        installed = true;
     }
 
     private static boolean isAncestor(View a, View v) {
@@ -236,7 +251,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
 
     private void buildGlass() {
         night = (act.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        boolean lensOn = Build.VERSION.SDK_INT >= 33;
+        boolean lensOn = Build.VERSION.SDK_INT >= 33 && stage == Stage.FULL;
         if (lensOn) {
             try {
                 lens = new LensEffect(content);
@@ -358,15 +373,9 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             }
         }
         // keep the original bar folded (Instagram may set its height again)
-        ViewGroup.LayoutParams lp = folded.getLayoutParams();
-        if (lp != null && lp.height != 0) {
-            if (lp.height > 0) origHeight = lp.height;
-            origLpHeight = lp.height;
-            lp.height = 0;
-            folded.setLayoutParams(lp);
-        }
+        fold();
         // Instagram hides its bar on some screens (camera, chats, full-screen viewers): so do we
-        boolean igShown = folded.isShown() && folded.getAlpha() > 0.1f
+        boolean igShown = folded.isShown() && (stage >= Stage.NO_FOLD || folded.getAlpha() > 0.1f)
             && folded.getTranslationY() < Math.max(origHeight, dp(40)) * 0.5f && !imeOpen();
         float target = igShown ? 1f : 0f;
         if (dock.getTag() == null || (Float) dock.getTag() != target) {
@@ -427,13 +436,8 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             View c = decor.findViewById(containerId);
             if (c != null && isAncestor(c, nb)) folded = c;
         }
-        ViewGroup.LayoutParams lp = folded.getLayoutParams();
         origHeight = folded.getHeight();
-        if (lp != null) {
-            origLpHeight = lp.height;
-            lp.height = 0;
-            folded.setLayoutParams(lp);
-        }
+        fold();
         return true;
     }
 
@@ -702,6 +706,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                     folded.setLayoutParams(lp);
                 }
             }
+            if (folded != null && stage >= Stage.NO_FOLD) folded.setAlpha(1f);
         } catch (Throwable ignored) { }
         removeGlass();
     }

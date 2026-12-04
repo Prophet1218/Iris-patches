@@ -28,7 +28,9 @@ final class CrashLog {
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((th, e) -> {
             try {
-                if (stack(e).contains("app.iris.extension")) write(app, e);
+                // every crash is written down, with the safety stage the glass bar was running in
+                write(app, e);
+                Stage.crashed(app);
             } catch (Throwable ignored) {
             }
             if (prev != null) prev.uncaughtException(th, e);
@@ -43,6 +45,7 @@ final class CrashLog {
 
     static void write(Context c, Throwable t) {
         try {
+            String text = "Iris glass stage: " + Stage.name(Stage.current(c)) + "\nThread: " + Thread.currentThread().getName() + "\n\n" + stack(t);
             if (Build.VERSION.SDK_INT < 29) return;
             ContentValues v = new ContentValues();
             v.put(MediaStore.MediaColumns.DISPLAY_NAME, "iris_glass_error.txt");
@@ -51,7 +54,7 @@ final class CrashLog {
             Uri uri = c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
             if (uri == null) return;
             try (OutputStream os = c.getContentResolver().openOutputStream(uri)) {
-                if (os != null) os.write(stack(t).getBytes(StandardCharsets.UTF_8));
+                if (os != null) os.write(text.getBytes(StandardCharsets.UTF_8));
             }
         } catch (Throwable ignored) {
         }
