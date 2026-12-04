@@ -48,7 +48,10 @@ final class HeaderGlass {
         this.d = a.getResources().getDisplayMetrics().density;
         this.night = night;
         this.lensOn = lensOn;
-        String[] names = {"main_feed_action_bar", "action_bar_container", "explore_action_bar", "newsfeed_action_bar_container"};
+        // Home, profile, search and messages each have their own top bar (from the view dumps);
+        // the generic action_bar_container last, it can sit hidden behind them
+        String[] names = {"main_feed_action_bar", "profile_action_bar", "explore_action_bar", "direct_inbox_action_bar",
+            "newsfeed_action_bar_container", "action_bar_container"};
         headerIds = new int[names.length];
         for (int i = 0; i < names.length; i++) headerIds[i] = a.getResources().getIdentifier(names[i], "id", a.getPackageName());
         ghost = new Ghost(a);
@@ -218,6 +221,8 @@ final class HeaderGlass {
                 for (int i = 0; i < g.getChildCount(); i++) {
                     View c = g.getChildAt(i);
                     if (c.getVisibility() != View.VISIBLE || c.getWidth() == 0) continue;
+                    // e.g. search's status bar backing, pushed up above the bar: not on the glass
+                    if (c.getTop() + c.getTranslationY() + c.getHeight() <= 1f) continue;
                     int cs = canvas.save();
                     canvas.translate(c.getLeft() + c.getTranslationX() - g.getScrollX(), c.getTop() + c.getTranslationY() - g.getScrollY());
                     canvas.scale(c.getScaleX(), c.getScaleY());

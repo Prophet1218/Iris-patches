@@ -580,11 +580,8 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         if (header != null) {
             String tab = tabName();
             if (reels || !igShown) header.off(lens, 3);
-            else if ("feed_tab".equals(tab)) header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
-            else header.statusOnly(lens, 3, statusTop(), statusBandWanted(igShown));
-            dumpTab(tab);
+            else header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
         }
-        fitReels(reels && igShown);
         // the bar never stays collapsed on Reels (the page has its own place for it there)
         if (reels && collapseTarget > 0f) setCollapsed(false);
         updateLens();
@@ -879,9 +876,6 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 if (i != selected) dock.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 selected = i;
                 setCollapsed(false);
-                // Reels gets its shorter page right away, and the others their full one, so the
-                // page doesn't jump a frame after Instagram has switched
-                fitReels(onReels());
                 placeCapsule(true);
                 // Instagram does the rest (switching, scrolling to the top on a second tap)
                 try { igTabs.get(i).performClick(); } catch (Throwable t) { Log.e(TAG, "tab click", t); }
