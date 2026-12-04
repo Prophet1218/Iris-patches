@@ -26,6 +26,8 @@ final class BackdropGlass extends Drawable {
     private final GlassSkin skin;
     private final float d;
     final Drawable original;
+    /** How far the glass reaches up above the bar, behind the status bar (px). */
+    int extraTop = 0;
 
     BackdropGlass(View bar, float density, boolean night) {
         this.bar = bar;
@@ -41,7 +43,9 @@ final class BackdropGlass extends Drawable {
 
     @Override
     public void draw(Canvas canvas) {
-        Rect b = getBounds();
+        Rect b0 = getBounds();
+        // the glass reaches up behind the status bar too, like on Home
+        Rect b = new Rect(b0.left, b0.top - extraTop, b0.right, b0.bottom);
         int w = b.width(), h = b.height();
         if (w <= 0 || h <= 0) return;
         if (canvas.isHardwareAccelerated() && bar.getParent() instanceof ViewGroup) {
@@ -53,7 +57,7 @@ final class BackdropGlass extends Drawable {
                 rc.drawColor(Color.TRANSPARENT);
                 // the parent's coordinates, shifted so the bar's corner is at 0,0
                 rc.translate(-(bar.getLeft() + bar.getTranslationX()) + parent.getScrollX(),
-                    -(bar.getTop() + bar.getTranslationY()) + parent.getScrollY());
+                    -(bar.getTop() + bar.getTranslationY()) + parent.getScrollY() + extraTop);
                 for (int i = 0; i < index; i++) {
                     View v = parent.getChildAt(i);
                     if (v.getVisibility() != View.VISIBLE || v.getAlpha() <= 0f || v.getWidth() == 0) continue;

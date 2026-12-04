@@ -145,6 +145,15 @@ final class HeaderGlass {
             glazed.put(h, g);
         }
         if (h.getBackground() != g) h.setBackground(g);
+        // reach up behind the status bar: the bar's distance to the top of the window, with the
+        // parents up there no longer clipping it
+        h.getLocationInWindow(loc);
+        int up = Math.max(0, loc[1]);
+        if (g.extraTop != up) {
+            g.extraTop = up;
+            h.invalidate();
+        }
+        if (up > 0) unclipUp(h);
         // backgrounds inside the bar as wide as it would cover the glass
         if (h instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) h;
@@ -155,7 +164,29 @@ final class HeaderGlass {
         }
     }
 
+    private final WeakHashMap<ViewGroup, boolean[]> unclipped = new WeakHashMap<>();
+
+    private void unclipUp(View h) {
+        Object p = h.getParent();
+        for (int i = 0; i < 24 && p instanceof ViewGroup; i++) {
+            ViewGroup g = (ViewGroup) p;
+            if (!unclipped.containsKey(g)) unclipped.put(g, new boolean[]{g.getClipChildren(), g.getClipToPadding()});
+            if (g.getClipChildren()) g.setClipChildren(false);
+            if (g.getClipToPadding()) g.setClipToPadding(false);
+            g.getLocationInWindow(loc2);
+            if (loc2[1] <= 0) break;
+            p = g.getParent();
+        }
+    }
+
     private void unglaze() {
+        for (java.util.Map.Entry<ViewGroup, boolean[]> e : unclipped.entrySet()) {
+            try {
+                e.getKey().setClipChildren(e.getValue()[0]);
+                e.getKey().setClipToPadding(e.getValue()[1]);
+            } catch (Throwable ignored) { }
+        }
+        unclipped.clear();
         for (java.util.Map.Entry<View, BackdropGlass> e : glazed.entrySet()) {
             try {
                 if (e.getKey().getBackground() == e.getValue()) e.getKey().setBackground(e.getValue().original);
