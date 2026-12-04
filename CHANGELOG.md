@@ -1,3 +1,9 @@
+## [1.2.4](https://github.com/Prophet1218/Iris-patches/compare/v1.2.3...v1.2.4) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* smooth Reels switch, crisp top glass on profile and messages, none on stories ([58c290e](https://github.com/Prophet1218/Iris-patches/commit/58c290ef40e2672022f0198f14f70e66e78b5012))
+
 ## [1.2.3](https://github.com/Prophet1218/Iris-patches/compare/v1.2.2...v1.2.3) (2026-12-04)
 
 ### 🐛 Bug Fixes
