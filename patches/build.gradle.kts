@@ -10,15 +10,14 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.template"
+group = "app.iris"
 
 patches {
-    // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "Iris Patches"
+        description = "Liquid glass patches for Instagram"
+        source = "git@github.com:Prophet1218/Iris-patches.git"
+        author = "Prophet1218"
         contact = "na"
         website = "na"
         license = "GPLv3"
