@@ -73,7 +73,7 @@ final class HeaderGlass {
         for (int id : headerIds) {
             if (id == 0) continue;
             View v = decor.findViewById(id);
-            if (v != null && v.isShown() && v.getWidth() > 0 && v.getHeight() > 0) { found = v; break; }
+            if (v != null && v.isShown() && v.getWidth() > 0 && v.getHeight() > 0 && onScreen(v)) { found = v; break; }
         }
         if (header != null && header != found) unhide();
         header = found;
@@ -120,6 +120,15 @@ final class HeaderGlass {
 
     private final Set<View> hidden = Collections.newSetFromMap(new WeakHashMap<>());
     private final WeakHashMap<View, BackdropGlass> glazed = new WeakHashMap<>();
+
+    /**
+     * Whether [v] is across the screen: Instagram keeps the other tabs' pages laid out beside the
+     * one showing (isShown() is true for them too), so Home's header was found on every tab.
+     */
+    private boolean onScreen(View v) {
+        v.getLocationInWindow(loc);
+        return Math.abs(loc[0]) < Math.max(1, v.getWidth() / 2);
+    }
 
     private boolean isHome(View h) {
         try {
