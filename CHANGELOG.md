@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/Prophet1218/Iris-patches/compare/v1.3.0...v1.4.0) (2026-12-04)
+
+### ✨ New Features
+
+* profile and search keep their top bar in place while scrolling ([b408a65](https://github.com/Prophet1218/Iris-patches/commit/b408a65dd12c82b6d60e653e0dbc038dcc9fdc2b))
+
 ## [1.3.0](https://github.com/Prophet1218/Iris-patches/compare/v1.2.8...v1.3.0) (2026-12-04)
 
 ### ✨ New Features
