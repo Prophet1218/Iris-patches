@@ -23,3 +23,5 @@ provided that such references:
 Iris Patches includes ideas adapted from HushGram (https://github.com/SysAdminDoc/HushGram),
 licensed under the GNU General Public License v3: the id of Instagram's Home header and the
 approach of taking Home's feed up behind the status bar (FeedReach).
+Also adapted from HushGram: the way to find Instagram's SurfaceView / TextureView choice for videos
+(VideoTexturePatch).

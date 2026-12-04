@@ -37,6 +37,8 @@ final class HeaderGlass {
     private final int[] loc2 = new int[2];
     /** The band in content coordinates (empty = no band). */
     private float bandBottom = 0f;
+    /** The floating glass capsule behind the header, in content coordinates. */
+    private final android.graphics.RectF cap = new android.graphics.RectF();
     private boolean visible = false;
 
     HeaderGlass(Activity a, FrameLayout decor, View content, boolean night, boolean lensOn, int insertAt) {
@@ -51,8 +53,8 @@ final class HeaderGlass {
         for (int i = 0; i < names.length; i++) headerIds[i] = a.getResources().getIdentifier(names[i], "id", a.getPackageName());
         ghost = new Ghost(a);
         decor.addView(ghost, insertAt, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // the same glass skin as the bottom bar (capsule)
         frost = GlassSkin.forSurface(d, night, lensOn);
-        frost.cornerRadius = 0f;
     }
 
     private boolean headerOn = false;
@@ -84,17 +86,23 @@ final class HeaderGlass {
             bottom = loc[1] - loc2[1] + h.getHeight() * h.getScaleY();
             headerOn = bottom > statusTop + 1f;
         }
-        if (statusBand) bottom = Math.max(bottom, statusTop);
         bandBottom = Math.max(0f, bottom);
-        boolean show = bandBottom > 1f;
-        visible = show;
+        if (headerOn) {
+            // Lucent-style: a floating capsule of liquid glass behind the header, like the bottom bar
+            float top = loc[1] - loc2[1];
+            float hh = h.getHeight() * h.getScaleY();
+            float inset = Math.min(10f * d, hh * 0.12f);
+            cap.set(10f * d, Math.max(statusTop + 2f * d, top + inset), content.getWidth() - 10f * d, top + hh - inset);
+            if (cap.height() < 24f * d) headerOn = false;
+        }
+        visible = headerOn;
         if (lens != null) {
-            if (show) {
-                // a flat band: frosted blur, almost no bending, the edge light along its bottom edge
-                lens.setSlot(slot, -2f * d, -2f * d, content.getWidth() + 2f * d, bandBottom, 1f, 14f * d, 1f, -0.3f);
-            } else {
-                lens.clearSlot(slot);
-            }
+            if (headerOn) lens.setSlot(slot, cap.left, cap.top, cap.right, cap.bottom, cap.height() / 2f, 2f * d, 1f, 0f);
+            else lens.clearSlot(slot);
+            // under the status bar: Lucent's soft blur that the page flows into
+            int tint = night ? Color.argb(90, 0, 0, 0) : Color.argb(70, 255, 255, 255);
+            if (statusBand && statusTop > 0) lens.setTop(statusTop, 18f * d, 12f * d, tint);
+            else lens.setTop(0f, 0f, 0f, 0);
         }
         ghost.invalidate();
     }
@@ -149,7 +157,8 @@ final class HeaderGlass {
             getLocationInWindow(own);
             content.getLocationInWindow(loc2);
             float top = loc2[1] - own[1];
-            frost.setBounds(0, (int) top - 4, getWidth(), (int) (top + bandBottom));
+            float left = loc2[0] - own[0];
+            frost.setBounds(Math.round(left + cap.left), Math.round(top + cap.top), Math.round(left + cap.right), Math.round(top + cap.bottom));
             frost.draw(canvas);
             if (!headerOn || h == null) return;
             h.getLocationInWindow(hl);

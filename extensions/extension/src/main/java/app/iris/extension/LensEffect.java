@@ -25,6 +25,8 @@ public final class LensEffect {
     private float lens0 = 0f;
     private float dispScale = 0f;
     private float refrScale = 1f;
+    private float topH = 0f, topExt = 0f, topBlur = 0f, topMode = 0f;
+    private final float[] topTint = new float[4];
     private boolean dirty = true;
     private boolean attached = false;
 
@@ -77,6 +79,22 @@ public final class LensEffect {
         }
     }
 
+    /**
+     * Lucent's status bar blur: the content under the status bar ([height]) flows into a soft blur
+     * that fades out over [extent] below it. [height] 0 turns it off.
+     */
+    public void setTop(float height, float extent, float blurPx, int tint) {
+        float r = Color.red(tint) / 255f, g = Color.green(tint) / 255f, b = Color.blue(tint) / 255f, a = Color.alpha(tint) / 255f;
+        if (topH != height || topExt != extent || topBlur != blurPx || topTint[0] != r || topTint[1] != g || topTint[2] != b || topTint[3] != a) {
+            topH = height;
+            topExt = extent;
+            topBlur = blurPx;
+            topMode = height > 0f ? 1f : 0f;
+            topTint[0] = r; topTint[1] = g; topTint[2] = b; topTint[3] = a;
+            dirty = true;
+        }
+    }
+
     public void clearSlot(int i) {
         setSlot(i, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
     }
@@ -92,11 +110,11 @@ public final class LensEffect {
         shader.setFloatUniform("refrHeight", refrHeight);
         shader.setFloatUniform("refrAmount", refrAmount);
         shader.setFloatUniform("dispersion", dispersion);
-        shader.setFloatUniform("topH", 0f);
-        shader.setFloatUniform("topExt", 0f);
-        shader.setFloatUniform("topBlur", 0f);
-        shader.setFloatUniform("topMode", 0f);
-        shader.setFloatUniform("topTint", new float[4]);
+        shader.setFloatUniform("topH", topH);
+        shader.setFloatUniform("topExt", topExt);
+        shader.setFloatUniform("topBlur", topBlur);
+        shader.setFloatUniform("topMode", topMode);
+        shader.setFloatUniform("topTint", topTint);
         shader.setFloatUniform("contentTop", 0f);
         shader.setFloatUniform("padColor", new float[4]);
         shader.setFloatUniform("rimColor", rim);
