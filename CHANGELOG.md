@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/Prophet1218/Iris-patches/compare/v1.1.2...v1.2.0) (2026-12-04)
+
+### ✨ New Features
+
+* Lucent-style top glass capsule, status bar blur, glass over videos ([3c405ba](https://github.com/Prophet1218/Iris-patches/commit/3c405bacc717645129d544b2c8ff47458b2f7bc5))
+
 ## [1.1.2](https://github.com/Prophet1218/Iris-patches/compare/v1.1.1...v1.1.2) (2026-12-04)
 
 ### 🐛 Bug Fixes
