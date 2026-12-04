@@ -1,3 +1,9 @@
+## [1.2.6](https://github.com/Prophet1218/Iris-patches/compare/v1.2.5...v1.2.6) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Reels back to its own layout, crisp top glass on profile, search and messages ([1e0fcd4](https://github.com/Prophet1218/Iris-patches/commit/1e0fcd4d1f140615f7e273edba7cdf8336d178f4))
+
 ## [1.2.5](https://github.com/Prophet1218/Iris-patches/compare/v1.2.4...v1.2.5) (2026-12-04)
 
 ### 🐛 Bug Fixes
