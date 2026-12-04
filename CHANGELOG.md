@@ -1,3 +1,9 @@
+## [1.2.3](https://github.com/Prophet1218/Iris-patches/compare/v1.2.2...v1.2.3) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* publish the Reels fixes (the 1.2.2 release did not finish) ([c5aef43](https://github.com/Prophet1218/Iris-patches/commit/c5aef43062299b66d481c68acb51d89fa24f6aaf))
+
 ## [1.2.2](https://github.com/Prophet1218/Iris-patches/compare/v1.2.1...v1.2.2) (2026-12-04)
 
 ### 🐛 Bug Fixes
