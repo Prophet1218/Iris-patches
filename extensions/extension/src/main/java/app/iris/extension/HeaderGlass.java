@@ -85,6 +85,7 @@ final class HeaderGlass {
         if (headerOn && android.os.Build.VERSION.SDK_INT >= 33 && !isHome(h)) {
             // a bar Instagram keeps redrawing: glass background, the bar itself stays visible
             unhide();
+            pin(h);
             glaze(h);
             h.invalidate();
             headerOn = false;
@@ -177,6 +178,28 @@ final class HeaderGlass {
             if (loc2[1] <= 0) break;
             p = g.getParent();
         }
+    }
+
+    /** Where a pinned bar sits in its parent when it is fully showing. */
+    private final WeakHashMap<View, Integer> pinnedTop = new WeakHashMap<>();
+
+    /**
+     * Profile and search slide their top bar away while the page scrolls down; it stays put here,
+     * with the page scrolling under the glass.
+     */
+    private void pin(View h) {
+        String name;
+        try { name = act.getResources().getResourceEntryName(h.getId()); } catch (Throwable t) { return; }
+        if (!"profile_action_bar".equals(name) && !"explore_action_bar".equals(name)) return;
+        if (h.getTranslationY() != 0f) h.setTranslationY(0f);
+        Integer top = pinnedTop.get(h);
+        if (top == null || h.getTop() < top) {
+            // the first place it was seen whole (or a higher one Instagram laid it out at)
+            if (top == null) pinnedTop.put(h, h.getTop());
+            top = pinnedTop.get(h);
+        }
+        if (h.getTop() != top) h.offsetTopAndBottom(top - h.getTop());
+        if (h.getAlpha() < 1f) h.setAlpha(1f);
     }
 
     private void unglaze() {
