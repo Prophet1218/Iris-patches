@@ -52,6 +52,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     public static void onFocus(Activity activity) {
         try {
             if (activity == null || INSTANCES.containsKey(activity)) return;
+            CrashLog.install(activity);
             IrisGlass g = new IrisGlass(activity);
             INSTANCES.put(activity, g);
             g.start();
@@ -100,6 +101,18 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
 
     private int dp(float v) { return Math.round(v * d); }
 
+    /** Runs [r]; any error turns the glass bar off and brings Instagram's own bar back. */
+    private void safe(Runnable r) {
+        if (failed) return;
+        try {
+            r.run();
+        } catch (Throwable t) {
+            Log.e(TAG, "glass bar failed, restoring Instagram's own bar", t);
+            CrashLog.write(act, t);
+            restore();
+        }
+    }
+
     private void start() {
         decor = (FrameLayout) act.getWindow().getDecorView();
         content = decor.findViewById(android.R.id.content);
@@ -114,14 +127,10 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
 
     @Override
     public boolean onPreDraw() {
-        if (failed) return true;
-        try {
+        safe(() -> {
             if (!installed) tryInstall();
             else frame();
-        } catch (Throwable t) {
-            Log.e(TAG, "glass bar failed, restoring Instagram's own bar", t);
-            restore();
-        }
+        });
         return true;
     }
 
@@ -266,7 +275,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         capsule.setBackground(new LayerDrawable(new Drawable[]{capFrost, capGlass}));
         glassBar.addView(capsule, new FrameLayout.LayoutParams(0, dp(46), Gravity.CENTER_VERTICAL));
         capsule.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (!capLayout) layoutCapsule();
+            if (!capLayout) safe(this::layoutCapsule);
         });
 
         row = new LinearLayout(act);
@@ -294,10 +303,14 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             halos.add(halo);
             tinted.add(tint);
         }
-        row.setOnTouchListener((v, ev) -> onTouch(ev));
+        row.setOnTouchListener((v, ev) -> {
+            final boolean[] res = {true};
+            safe(() -> res[0] = onTouch(ev));
+            return res[0];
+        });
         selected = igSelected();
         if (selected < 0) selected = 0;
-        dock.post(() -> placeCapsule(false));
+        dock.post(() -> safe(() -> placeCapsule(false)));
     }
 
     private int navBottom() {
@@ -333,13 +346,16 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     // ------------------------------------------------------------------ every frame
 
     private void frame() {
-        if (!folded.isAttachedToWindow()) {
-            // Instagram rebuilt its screen: start over
-            restore();
-            failed = false;
-            installed = false;
-            bar = null;
-            return;
+        if (!folded.isAttachedToWindow() || !bar.isAttachedToWindow()) {
+            // Instagram rebuilt its bar (e.g. when the feed has loaded): attach to the new one
+            if (!rebind()) {
+                if (dock != null) {
+                    dock.setVisibility(View.GONE);
+                    dock.setTag(0f);
+                    updateLens();
+                }
+                return;
+            }
         }
         // keep the original bar folded (Instagram may set its height again)
         ViewGroup.LayoutParams lp = folded.getLayoutParams();
@@ -361,7 +377,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 dock.animate().alpha(1f).translationY(0f).setDuration(240).start();
             } else {
                 dock.animate().alpha(0f).translationY(dp(24)).setDuration(160)
-                    .withEndAction(() -> dock.setVisibility(View.GONE)).start();
+                    .withEndAction(() -> { if (dock != null) dock.setVisibility(View.GONE); }).start();
             }
         }
         FrameLayout.LayoutParams dlp = (FrameLayout.LayoutParams) dock.getLayoutParams();
@@ -382,6 +398,45 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         updateLens();
     }
 
+    /** Finds Instagram's new tab bar and folds it; false while it isn't there yet. */
+    private boolean rebind() {
+        View nb = decor.findViewById(tabBarId);
+        if (nb == null || nb.getWidth() == 0 || nb.getHeight() == 0) return false;
+        View host = nb;
+        while (host instanceof ViewGroup && ((ViewGroup) host).getChildCount() == 1) host = ((ViewGroup) host).getChildAt(0);
+        if (!(host instanceof ViewGroup)) return false;
+        ViewGroup g = (ViewGroup) host;
+        List<View> tabs = new ArrayList<>();
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c.getVisibility() == View.VISIBLE && c.getWidth() > 0 && c.getHeight() > 0) tabs.add(c);
+        }
+        if (tabs.size() < 3) return false;
+        if (tabs.size() != items.size()) {
+            // a different set of tabs: build the glass bar again from the new icons
+            removeGlass();
+            installed = false;
+            bar = nb;
+            return false;
+        }
+        igTabs.clear();
+        igTabs.addAll(tabs);
+        bar = nb;
+        folded = nb;
+        if (containerId != 0) {
+            View c = decor.findViewById(containerId);
+            if (c != null && isAncestor(c, nb)) folded = c;
+        }
+        ViewGroup.LayoutParams lp = folded.getLayoutParams();
+        origHeight = folded.getHeight();
+        if (lp != null) {
+            origLpHeight = lp.height;
+            lp.height = 0;
+            folded.setLayoutParams(lp);
+        }
+        return true;
+    }
+
     private final RectF tmp = new RectF();
     private final int[] loc = new int[2];
     private final int[] loc2 = new int[2];
@@ -395,7 +450,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
 
     private void updateLens() {
         LensEffect l = lens;
-        if (l == null) return;
+        if (l == null || dock == null) return;
         boolean on = dock.getVisibility() == View.VISIBLE && dock.getAlpha() > 0.02f;
         if (on && pressP > 0.01f && capsule.getWidth() > 0) {
             float st = Math.max(0f, Math.min(1f, pressP * 1.4f));
@@ -424,12 +479,23 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     private final RectF capRect = new RectF();
 
     private int count() { return items.size(); }
-    private float tabW() { return dock.getWidth() / (float) Math.max(1, count()); }
+    private float tabW() { return dock == null ? 0f : dock.getWidth() / (float) Math.max(1, count()); }
     private float tabCenter(int i) { return tabW() * i + tabW() / 2f; }
 
     private final Choreographer.FrameCallback capFrame = new Choreographer.FrameCallback() {
         @Override
         public void doFrame(long now) {
+            if (failed || dock == null) {
+                capRunning = false;
+                capLast = 0;
+                return;
+            }
+            safe(() -> stepFrame(now));
+        }
+    };
+
+    private void stepFrame(long now) {
+        {
             float dt = capLast == 0 ? 1f / 120f : Math.max(0.001f, Math.min(1f / 30f, (now - capLast) / 1e9f));
             capLast = now;
             step(dt);
@@ -441,10 +507,10 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 capLast = 0;
                 visuals();
             } else {
-                Choreographer.getInstance().postFrameCallback(this);
+                Choreographer.getInstance().postFrameCallback(capFrame);
             }
         }
-    };
+    }
 
     private void startCapsule() {
         if (capRunning) return;
@@ -492,6 +558,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private void layoutCapsule() {
+        if (dock == null || capsule == null || glassBar == null) return;
         float p = Math.max(0f, pressP);
         float iw = tabW() - 8 * d, ih = 46 * d, barW = dock.getWidth();
         if (iw <= 0) return;
@@ -510,6 +577,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private void visuals() {
+        if (dock == null || capsule == null || items.isEmpty()) return;
         float p = Math.max(0f, pressP);
         layoutCapsule();
         capFrost.setAlpha((int) (255 * Math.max(0f, Math.min(1f, 1f - p))));
@@ -556,21 +624,23 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             (int) (Color.green(a) * u + Color.green(b) * t), (int) (Color.blue(a) * u + Color.blue(b) * t));
     }
 
-    private final Runnable longPress = () -> {
-        if (dragging) return;
+    private final Runnable longPress = () -> safe(this::doLongPress);
+
+    private void doLongPress() {
+        if (dragging || dock == null) return;
         int i = Math.max(0, Math.min(count() - 1, (int) (downX / tabW())));
         longPressed = true;
         pressTarget = 0f;
         startCapsule();
         dock.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         try { igTabs.get(i).performLongClick(); } catch (Throwable ignored) { }
-    };
+    }
 
     private boolean onTouch(MotionEvent ev) {
         float tw = tabW();
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                row.getParent().requestDisallowInterceptTouchEvent(true);
+                if (row.getParent() != null) row.getParent().requestDisallowInterceptTouchEvent(true);
                 downX = ev.getX();
                 dragging = false;
                 longPressed = false;
@@ -633,10 +703,24 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 }
             }
         } catch (Throwable ignored) { }
-        try { if (dock != null) decor.removeView(dock); } catch (Throwable ignored) { }
+        removeGlass();
+    }
+
+    private void removeGlass() {
+        try { Choreographer.getInstance().removeFrameCallback(capFrame); } catch (Throwable ignored) { }
+        capRunning = false;
+        capLast = 0;
+        try { if (row != null) row.removeCallbacks(longPress); } catch (Throwable ignored) { }
+        try { if (dock != null) { dock.animate().cancel(); decor.removeView(dock); } } catch (Throwable ignored) { }
         try { if (lens != null) lens.clear(); } catch (Throwable ignored) { }
         dock = null;
+        glassBar = null;
+        capsule = null;
+        row = null;
         lens = null;
+        capX = 0f;
+        pressP = 0f;
+        pressTarget = 0f;
         items.clear();
         icons.clear();
         halos.clear();
