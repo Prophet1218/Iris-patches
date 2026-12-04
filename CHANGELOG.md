@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/Prophet1218/Iris-patches/compare/v1.2.8...v1.3.0) (2026-12-04)
+
+### ✨ New Features
+
+* top glass reaches behind the status bar on profile, search and messages ([c47f784](https://github.com/Prophet1218/Iris-patches/commit/c47f784c6756fced09093badcf0b7d2851b11ed4))
+
 ## [1.2.8](https://github.com/Prophet1218/Iris-patches/compare/v1.2.7...v1.2.8) (2026-12-04)
 
 ### 🐛 Bug Fixes
