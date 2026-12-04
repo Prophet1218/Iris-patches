@@ -1,3 +1,11 @@
+## [1.4.1](https://github.com/Prophet1218/Iris-patches/compare/v1.4.0...v1.4.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* compile error in the status bar overlay ([57e5436](https://github.com/Prophet1218/Iris-patches/commit/57e54367cc8c7acdfadb661012f3ee93bb42a20e))
+* no flash on profile, status bar glass on search, fixed header on Home ([c61b310](https://github.com/Prophet1218/Iris-patches/commit/c61b3104ce94f3dfd0f1071608cfc4970e9e83fb))
+* typo in the status bar overlay ([ae7cd54](https://github.com/Prophet1218/Iris-patches/commit/ae7cd5495dd16757db24be9e8cd7f140d239a72b))
+
 ## [1.4.0](https://github.com/Prophet1218/Iris-patches/compare/v1.3.0...v1.4.0) (2026-12-04)
 
 ### ✨ New Features
