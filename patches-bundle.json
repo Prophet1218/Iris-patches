@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-04T12:30:51",
-  "description": "## 1.0.0 (2026-12-04)\n\n### ✨ New Features\n\n* liquid glass tab bar for Instagram ([5d52aa7](https://github.com/Prophet1218/Iris-patches/commit/5d52aa728613d7449d2567ae8c1a3efc11cce33b))",
-  "download_url": "https://github.com/Prophet1218/Iris-patches/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "created_at": "2026-12-04T12:56:46",
+  "description": "## [1.0.1](https://github.com/Prophet1218/Iris-patches/compare/v1.0.0...v1.0.1) (2026-12-04)\n\n### 🐛 Bug Fixes\n\n* crash after Instagram rebuilds its tab bar ([c34cebb](https://github.com/Prophet1218/Iris-patches/commit/c34cebbef34043ee9baf8ea9767b6b0f242e2c1a))",
+  "download_url": "https://github.com/Prophet1218/Iris-patches/releases/download/v1.0.1/patches-1.0.1.mpp",
   "signature_download_url": "",
-  "version": "1.0.0"
+  "version": "1.0.1"
 }
