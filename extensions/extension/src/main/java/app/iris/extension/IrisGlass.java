@@ -94,6 +94,18 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     private LensEffect lens;
     private boolean night;
     private int selected = 0;
+    private HeaderGlass header;
+    private GhostIcons ghostIcons;
+    private ImageView collapsedIcon;
+    private final int[] cutTmp = new int[2];
+
+    // collapsing on scroll (like Lucent: the bar shrinks to a glass circle with the tab's icon)
+    private float barCollapse = 0f;
+    private float collapseTarget = 0f;
+    private android.animation.ValueAnimator collapseAnim;
+    private boolean tracking = false;
+    private float lastY = 0f, accum = 0f;
+    private View scrollTarget;
     private int stage = Stage.FULL;
 
     private IrisGlass(Activity a) {
@@ -128,6 +140,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             return;
         }
         decor.getViewTreeObserver().addOnPreDrawListener(this);
+        TouchSpy.attach(act.getWindow(), ev -> safe(() -> onWindowTouch(ev)));
         // closing the app normally (or 10 s without trouble) counts as surviving
         decor.postDelayed(() -> Stage.survived(act), 10000);
     }
@@ -275,7 +288,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         glassBar.setClipChildren(false);
         barBg = new HoleDrawable(GlassSkin.forSurface(d, night, lensOn));
         glassBar.setBackground(barBg);
-        dock.addView(glassBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        dock.addView(glassBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START));
 
         // resting capsule: frosted; pressed: clear liquid glass
         capsule = new View(act);
@@ -318,6 +331,20 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             halos.add(halo);
             tinted.add(tint);
         }
+        // the icons as seen through the pressed drop, magnified
+        ghostIcons = new GhostIcons(act);
+        ghostIcons.icons = icons;
+        glassBar.addView(ghostIcons, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // the collapsed bar: a glass circle with the current tab's icon
+        collapsedIcon = new ImageView(act);
+        collapsedIcon.setPadding(dp(15), dp(15), dp(15), dp(15));
+        collapsedIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        collapsedIcon.setAlpha(0f);
+        collapsedIcon.setVisibility(View.GONE);
+        collapsedIcon.setOnClickListener(v -> safe(() -> setCollapsed(false)));
+        glassBar.addView(collapsedIcon, new FrameLayout.LayoutParams(dp(56), dp(56)));
+        // the glass top bar sits under our bar
+        header = new HeaderGlass(act, decor, content, night, lensOn, decor.indexOfChild(dock));
         row.setOnTouchListener((v, ev) -> {
             final boolean[] res = {true};
             safe(() -> res[0] = onTouch(ev));
@@ -403,7 +430,11 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 placeCapsule(true);
             }
         }
-        if (dock.getWidth() > 0) layoutCapsule();
+        if (dock.getWidth() > 0) {
+            if (row.getLayoutParams().width != dock.getWidth()) applyDockLayout();
+            layoutCapsule();
+        }
+        if (header != null) header.frame(lens, 3);
         updateLens();
     }
 
@@ -601,7 +632,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             float tc = tw * i + tw / 2f;
             float near = Math.max(0f, Math.min(1f, 1f - Math.abs(tc - capX) / tw));
             // pressed: the icons under the drop look magnified
-            float s = 1f + (0.16f + 0.1f) * Math.min(1.2f, p) * near;
+            float s = 1f + 0.16f * Math.min(1.2f, p) * near;
             View item = items.get(i);
             item.setScaleX(s);
             item.setScaleY(s);
@@ -616,6 +647,20 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             }
             halo.setScaleX(1.12f);
             halo.setScaleY(1.12f);
+        }
+        // under the pressed drop the icons are shown magnified by the ghost layer
+        boolean g = ghostIcons != null && p > 0.01f && capsule.getWidth() > 0;
+        if (g) {
+            capsule.getLocationInWindow(cutTmp);
+            ghostIcons.capWin.set(cutTmp[0], cutTmp[1], cutTmp[0] + capsule.getWidth(), cutTmp[1] + capsule.getHeight());
+        } else if (ghostIcons != null) {
+            ghostIcons.capWin.setEmpty();
+        }
+        if (ghostIcons != null) {
+            ghostIcons.on = g;
+            ghostIcons.magnify = 1f + 0.1f * Math.min(1.2f, p);
+            for (ImageView iv : icons) GhostIcons.cutUnder(iv, ghostIcons.capWin, g, cutTmp);
+            ghostIcons.invalidate();
         }
         if (p > 0.01f) barBg.setHole(capRect, capRect.height() / 2f, Math.min(1f, p));
         else barBg.setHole(null, 0f, 1f);
@@ -641,6 +686,10 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private boolean onTouch(MotionEvent ev) {
+        if (barCollapse > 0.5f) {
+            if (ev.getActionMasked() == MotionEvent.ACTION_UP) setCollapsed(false);
+            return true;
+        }
         float tw = tabW();
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -677,6 +726,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 pressTarget = 0f;
                 if (i != selected) dock.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 selected = i;
+                setCollapsed(false);
                 placeCapsule(true);
                 // Instagram does the rest (switching, scrolling to the top on a second tap)
                 try { igTabs.get(i).performClick(); } catch (Throwable t) { Log.e(TAG, "tab click", t); }
@@ -694,6 +744,116 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         return true;
     }
 
+    // ------------------------------------------------------------------ collapsing on scroll
+
+    /** Every touch of the window: a finger moving up scrolls the page down -> the bar collapses. */
+    private void onWindowTouch(MotionEvent ev) {
+        if (!installed || dock == null) return;
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: {
+                dock.getLocationOnScreen(cutTmp);
+                float x = ev.getRawX(), y = ev.getRawY();
+                boolean onBar = dock.getVisibility() == View.VISIBLE && x >= cutTmp[0] && x <= cutTmp[0] + dock.getWidth()
+                    && y >= cutTmp[1] && y <= cutTmp[1] + dock.getHeight();
+                tracking = !onBar;
+                lastY = y;
+                accum = 0f;
+                scrollTarget = tracking ? findScrollable(content, (int) x, (int) y) : null;
+                break;
+            }
+            case MotionEvent.ACTION_MOVE: {
+                if (!tracking) break;
+                float y = ev.getRawY();
+                accum += y - lastY;
+                lastY = y;
+                View t = scrollTarget;
+                if (t == null) break;
+                if (!t.canScrollVertically(-1)) {
+                    setCollapsed(false);
+                    accum = 0f;
+                } else if (accum < -dp(16)) {
+                    if (t.canScrollVertically(1)) setCollapsed(true);
+                    accum = 0f;
+                } else if (accum > dp(16)) {
+                    setCollapsed(false);
+                    accum = 0f;
+                }
+                break;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                tracking = false;
+                break;
+        }
+    }
+
+    private final int[] fsLoc = new int[2];
+
+    /** The innermost view under the finger that can scroll up or down. */
+    private View findScrollable(View v, int x, int y) {
+        if (v.getVisibility() != View.VISIBLE || v.getWidth() == 0) return null;
+        v.getLocationOnScreen(fsLoc);
+        if (x < fsLoc[0] || y < fsLoc[1] || x > fsLoc[0] + v.getWidth() || y > fsLoc[1] + v.getHeight()) return null;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                View r = findScrollable(g.getChildAt(i), x, y);
+                if (r != null) return r;
+            }
+        }
+        if (v.canScrollVertically(1) || v.canScrollVertically(-1)) return v;
+        return null;
+    }
+
+    private void setCollapsed(boolean collapsed) {
+        if (dock == null) return;
+        float target = collapsed ? 1f : 0f;
+        if (collapseTarget == target && ((collapseAnim != null && collapseAnim.isRunning()) || barCollapse == target)) return;
+        if (collapsed && (pressP > 0.05f || dragging)) return;
+        collapseTarget = target;
+        if (collapseAnim != null) collapseAnim.cancel();
+        collapseAnim = android.animation.ValueAnimator.ofFloat(barCollapse, target);
+        collapseAnim.setDuration(420L);
+        collapseAnim.setInterpolator(new android.view.animation.OvershootInterpolator(0.9f));
+        collapseAnim.addUpdateListener(a -> safe(() -> {
+            barCollapse = (Float) a.getAnimatedValue();
+            applyDockLayout();
+        }));
+        collapseAnim.start();
+    }
+
+    private void applyDockLayout() {
+        if (dock == null || dock.getWidth() == 0) return;
+        int full = dock.getWidth();
+        int small = dp(56);
+        float c = barCollapse;
+        int w = Math.max(small / 2, (int) (full + (small - full) * c));
+        ViewGroup.LayoutParams lp = glassBar.getLayoutParams();
+        if (lp.width != w) {
+            lp.width = w;
+            glassBar.setLayoutParams(lp);
+        }
+        ViewGroup.LayoutParams rl = row.getLayoutParams();
+        if (rl.width != full) {
+            rl.width = full;
+            row.setLayoutParams(rl);
+        }
+        row.setClipBounds(new Rect(0, 0, w, dock.getHeight()));
+        float fade = Math.max(0f, Math.min(1f, 1f - c * 1.8f));
+        row.setAlpha(fade);
+        capsule.setAlpha(fade);
+        ghostIcons.setAlpha(fade);
+        if (c > 0.3f && collapsedIcon.getVisibility() != View.VISIBLE && selected < icons.size()) {
+            ImageView src = icons.get(selected);
+            collapsedIcon.setImageDrawable(src.getDrawable());
+            if (tinted.get(selected)) collapsedIcon.setColorFilter(night ? Color.WHITE : 0xFF1D1F24, PorterDuff.Mode.SRC_IN);
+            else collapsedIcon.clearColorFilter();
+        }
+        collapsedIcon.setAlpha(Math.max(0f, Math.min(1f, (c - 0.45f) / 0.55f)));
+        collapsedIcon.setVisibility(c > 0.3f ? View.VISIBLE : View.GONE);
+        decor.invalidate();
+    }
+
     // ------------------------------------------------------------------ undo
 
     private void restore() {
@@ -707,6 +867,11 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private void removeGlass() {
+        try { if (header != null) header.restore(); } catch (Throwable ignored) { }
+        header = null;
+        if (collapseAnim != null) collapseAnim.cancel();
+        barCollapse = 0f;
+        collapseTarget = 0f;
         try { Choreographer.getInstance().removeFrameCallback(capFrame); } catch (Throwable ignored) { }
         capRunning = false;
         capLast = 0;
