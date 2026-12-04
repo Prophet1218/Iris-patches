@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/Prophet1218/Iris-patches/compare/v1.1.0...v1.1.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* glass under the status bar also when Instagram hides its header ([c8011e6](https://github.com/Prophet1218/Iris-patches/commit/c8011e6bf1b78dc454371d902aedd345329a6cb2))
+
 ## [1.1.0](https://github.com/Prophet1218/Iris-patches/compare/v1.0.3...v1.1.0) (2026-12-04)
 
 ### ✨ New Features
