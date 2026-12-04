@@ -582,6 +582,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             if (reels || !igShown) header.off(lens, 3);
             else header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
         }
+        fitReels(reels && igShown);
         // the bar never stays collapsed on Reels (the page has its own place for it there)
         if (reels && collapseTarget > 0f) setCollapsed(false);
         updateLens();
@@ -876,6 +877,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 if (i != selected) dock.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 selected = i;
                 setCollapsed(false);
+                fitReels(onReels());
                 placeCapsule(true);
                 // Instagram does the rest (switching, scrolling to the top on a second tap)
                 try { igTabs.get(i).performClick(); } catch (Throwable t) { Log.e(TAG, "tab click", t); }

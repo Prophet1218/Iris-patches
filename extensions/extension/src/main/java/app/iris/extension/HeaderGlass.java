@@ -82,7 +82,15 @@ final class HeaderGlass {
         if (h != null && statusTop > 0) reach.reach(h, statusTop);
         float bottom = 0f;
         headerOn = h != null && h.isShown() && h.getWidth() > 0 && h.getHeight() > 0;
-        if (headerOn) {
+        if (headerOn && android.os.Build.VERSION.SDK_INT >= 33 && !isHome(h)) {
+            // a bar Instagram keeps redrawing: glass background, the bar itself stays visible
+            unhide();
+            glaze(h);
+            h.invalidate();
+            headerOn = false;
+            bottom = 0f;
+            if (lens != null) lens.clearSlot(slot);
+        } else if (headerOn) {
             clearBackgrounds(h, 0);
             hide(h);
             h.getLocationInWindow(loc);
@@ -111,6 +119,41 @@ final class HeaderGlass {
     }
 
     private final Set<View> hidden = Collections.newSetFromMap(new WeakHashMap<>());
+    private final WeakHashMap<View, BackdropGlass> glazed = new WeakHashMap<>();
+
+    private boolean isHome(View h) {
+        try {
+            return "main_feed_action_bar".equals(act.getResources().getResourceEntryName(h.getId()));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void glaze(View h) {
+        BackdropGlass g = glazed.get(h);
+        if (g == null) {
+            g = new BackdropGlass(h, d, night);
+            glazed.put(h, g);
+        }
+        if (h.getBackground() != g) h.setBackground(g);
+        // backgrounds inside the bar as wide as it would cover the glass
+        if (h instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) h;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View c = vg.getChildAt(i);
+                if (c.getWidth() >= h.getWidth() - 2) clearBackgrounds(c, 1);
+            }
+        }
+    }
+
+    private void unglaze() {
+        for (java.util.Map.Entry<View, BackdropGlass> e : glazed.entrySet()) {
+            try {
+                if (e.getKey().getBackground() == e.getValue()) e.getKey().setBackground(e.getValue().original);
+            } catch (Throwable ignored) { }
+        }
+        glazed.clear();
+    }
 
     /**
      * Makes the header and each view directly in it invisible: on some pages Instagram sets the
@@ -180,6 +223,7 @@ final class HeaderGlass {
     void restore() {
         try {
             unhide();
+            unglaze();
             reach.retreat();
             for (Drawable dr : cleared) dr.setAlpha(255);
             decor.removeView(ghost);

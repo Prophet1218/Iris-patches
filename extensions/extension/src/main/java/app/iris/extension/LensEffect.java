@@ -14,6 +14,7 @@ public final class LensEffect {
     public static final int SLOTS = 8;
 
     private final View target;
+    private final android.graphics.RenderNode node;
     private final RuntimeShader shader;
     private final float[][] rects = new float[SLOTS][4];
     private final float[][] params = new float[SLOTS][4];
@@ -32,6 +33,14 @@ public final class LensEffect {
 
     public LensEffect(View target) {
         this.target = target;
+        this.node = null;
+        this.shader = new RuntimeShader(SRC);
+    }
+
+    /** The same glass on a RenderNode (a backdrop recorded by [BackdropGlass]). */
+    public LensEffect(android.graphics.RenderNode node) {
+        this.target = null;
+        this.node = node;
         this.shader = new RuntimeShader(SRC);
     }
 
@@ -124,13 +133,16 @@ public final class LensEffect {
         shader.setFloatUniform("lens0", lens0);
         shader.setFloatUniform("dispScale", dispScale);
         shader.setFloatUniform("refrScale", refrScale);
-        target.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"));
+        RenderEffect e = RenderEffect.createRuntimeShaderEffect(shader, "content");
+        if (target != null) target.setRenderEffect(e);
+        else node.setRenderEffect(e);
     }
 
     public void clear() {
         if (attached) {
             attached = false;
-            target.setRenderEffect(null);
+            if (target != null) target.setRenderEffect(null);
+            else node.setRenderEffect(null);
         }
     }
 
