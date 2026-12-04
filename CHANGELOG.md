@@ -1,3 +1,9 @@
+## [1.0.2](https://github.com/Prophet1218/Iris-patches/compare/v1.0.1...v1.0.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* safety stages after a crash and log every crash ([74706a5](https://github.com/Prophet1218/Iris-patches/commit/74706a5e782e21a21309c4fd8eba65bbb6aca589))
+
 ## [1.0.1](https://github.com/Prophet1218/Iris-patches/compare/v1.0.0...v1.0.1) (2026-12-04)
 
 ### 🐛 Bug Fixes
