@@ -72,7 +72,7 @@ final class HeaderGlass {
             View v = decor.findViewById(id);
             if (v != null && v.isShown() && v.getWidth() > 0 && v.getHeight() > 0) { found = v; break; }
         }
-        if (header != null && header != found && header.isAttachedToWindow()) header.setAlpha(1f);
+        if (header != null && header != found) unhide();
         header = found;
         View h = header;
         // Home: let the feed run on behind the status bar, so the glass there has posts under it
@@ -81,7 +81,7 @@ final class HeaderGlass {
         headerOn = h != null && h.isShown() && h.getWidth() > 0 && h.getHeight() > 0;
         if (headerOn) {
             clearBackgrounds(h, 0);
-            if (h.getAlpha() != 0f) h.setAlpha(0f);
+            hide(h);
             h.getLocationInWindow(loc);
             content.getLocationInWindow(loc2);
             bottom = loc[1] - loc2[1] + h.getHeight() * h.getScaleY();
@@ -107,9 +107,35 @@ final class HeaderGlass {
         ghost.invalidate();
     }
 
+    private final Set<View> hidden = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /**
+     * Makes the header and each view directly in it invisible: on some pages Instagram sets the
+     * header's own alpha back every frame, but not its children's.
+     */
+    private void hide(View h) {
+        if (h.getAlpha() != 0f) h.setAlpha(0f);
+        hidden.add(h);
+        if (h instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) h;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c.getAlpha() != 0f) c.setAlpha(0f);
+                hidden.add(c);
+            }
+        }
+    }
+
+    private void unhide() {
+        for (View v : hidden) {
+            try { v.setAlpha(1f); } catch (Throwable ignored) { }
+        }
+        hidden.clear();
+    }
+
     /** No top glass (e.g. on Reels): Instagram's header shows as it is. */
     void off(LensEffect lens, int slot) {
-        if (header != null && header.isAttachedToWindow()) header.setAlpha(1f);
+        unhide();
         header = null;
         headerOn = false;
         visible = false;
@@ -141,7 +167,7 @@ final class HeaderGlass {
 
     void restore() {
         try {
-            if (header != null) header.setAlpha(1f);
+            unhide();
             reach.retreat();
             for (Drawable dr : cleared) dr.setAlpha(255);
             decor.removeView(ghost);
@@ -178,7 +204,20 @@ final class HeaderGlass {
             int s = canvas.save();
             canvas.translate(hl[0] - own[0], hl[1] - own[1]);
             canvas.scale(h.getScaleX(), h.getScaleY());
-            h.draw(canvas);
+            if (h instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) h;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View c = g.getChildAt(i);
+                    if (c.getVisibility() != View.VISIBLE || c.getWidth() == 0) continue;
+                    int cs = canvas.save();
+                    canvas.translate(c.getLeft() + c.getTranslationX() - g.getScrollX(), c.getTop() + c.getTranslationY() - g.getScrollY());
+                    canvas.scale(c.getScaleX(), c.getScaleY());
+                    c.draw(canvas);
+                    canvas.restoreToCount(cs);
+                }
+            } else {
+                h.draw(canvas);
+            }
             canvas.restoreToCount(s);
         }
     }

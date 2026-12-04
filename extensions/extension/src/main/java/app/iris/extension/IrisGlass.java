@@ -531,7 +531,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         boolean reels = onReels();
         // Reels has its own header over the video: the top glass stays off there
         if (header != null) {
-            if (reels) header.off(lens, 3);
+            if (reels || !igShown) header.off(lens, 3);
             else header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
         }
         fitReels(reels && igShown);
@@ -827,6 +827,9 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 if (i != selected) dock.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 selected = i;
                 setCollapsed(false);
+                // Reels gets its shorter page right away, and the others their full one, so the
+                // page doesn't jump a frame after Instagram has switched
+                fitReels(onReels());
                 placeCapsule(true);
                 // Instagram does the rest (switching, scrolling to the top on a second tap)
                 try { igTabs.get(i).performClick(); } catch (Throwable t) { Log.e(TAG, "tab click", t); }
