@@ -69,6 +69,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     // Instagram's own bar
     private int tabBarId;
     private int containerId;
+    private int shadowId;
     private View bar;
     private View folded;
     private int origHeight = -1;
@@ -121,6 +122,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         content = decor.findViewById(android.R.id.content);
         tabBarId = act.getResources().getIdentifier("tab_bar", "id", act.getPackageName());
         containerId = act.getResources().getIdentifier("tab_bar_container", "id", act.getPackageName());
+        shadowId = act.getResources().getIdentifier("tab_bar_shadow", "id", act.getPackageName());
         if (tabBarId == 0 || content == null) {
             Log.w(TAG, "tab_bar id not found");
             return;
@@ -171,18 +173,16 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         installed = true;
     }
 
-    /** Folds Instagram's bar to zero height, or in the careful stage only makes it invisible. */
+    /**
+     * Makes Instagram's bar (and the thin line above it) invisible. It keeps its size: folding it
+     * to zero height made one of Instagram's own drawables crash (a radial gradient with radius 0),
+     * and the content already runs behind the bar.
+     */
     private void fold() {
-        if (stage >= Stage.NO_FOLD) {
-            if (folded.getAlpha() != 0f) folded.setAlpha(0f);
-            return;
-        }
-        ViewGroup.LayoutParams lp = folded.getLayoutParams();
-        if (lp != null && lp.height != 0) {
-            if (lp.height > 0) origHeight = lp.height;
-            origLpHeight = lp.height;
-            lp.height = 0;
-            folded.setLayoutParams(lp);
+        if (folded.getAlpha() != 0f) folded.setAlpha(0f);
+        if (shadowId != 0) {
+            View sh = decor.findViewById(shadowId);
+            if (sh != null && sh.getAlpha() != 0f) sh.setAlpha(0f);
         }
     }
 
@@ -375,7 +375,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         // keep the original bar folded (Instagram may set its height again)
         fold();
         // Instagram hides its bar on some screens (camera, chats, full-screen viewers): so do we
-        boolean igShown = folded.isShown() && (stage >= Stage.NO_FOLD || folded.getAlpha() > 0.1f)
+        boolean igShown = folded.isShown()
             && folded.getTranslationY() < Math.max(origHeight, dp(40)) * 0.5f && !imeOpen();
         float target = igShown ? 1f : 0f;
         if (dock.getTag() == null || (Float) dock.getTag() != target) {
@@ -699,14 +699,9 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     private void restore() {
         failed = true;
         try {
-            if (folded != null && installed) {
-                ViewGroup.LayoutParams lp = folded.getLayoutParams();
-                if (lp != null && lp.height == 0) {
-                    lp.height = origLpHeight;
-                    folded.setLayoutParams(lp);
-                }
-            }
-            if (folded != null && stage >= Stage.NO_FOLD) folded.setAlpha(1f);
+            if (folded != null) folded.setAlpha(1f);
+            View sh = shadowId != 0 ? decor.findViewById(shadowId) : null;
+            if (sh != null) sh.setAlpha(1f);
         } catch (Throwable ignored) { }
         removeGlass();
     }
