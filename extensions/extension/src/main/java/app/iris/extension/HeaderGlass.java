@@ -107,6 +107,19 @@ final class HeaderGlass {
         ghost.invalidate();
     }
 
+    /** No top glass (e.g. on Reels): Instagram's header shows as it is. */
+    void off(LensEffect lens, int slot) {
+        if (header != null && header.isAttachedToWindow()) header.setAlpha(1f);
+        header = null;
+        headerOn = false;
+        visible = false;
+        if (lens != null) {
+            lens.clearSlot(slot);
+            lens.setTop(0f, 0f, 0f, 0);
+        }
+        ghost.invalidate();
+    }
+
     /** Makes the header's backgrounds transparent, so the glass shows through. */
     private void clearBackgrounds(View v, int depth) {
         Drawable bg = v.getBackground();

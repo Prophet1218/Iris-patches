@@ -386,6 +386,59 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         return topList != null && topList.canScrollVertically(-1);
     }
 
+    // ---- Reels: the page ends just above the glass bar, so the bar sits on the dark strip under it
+
+    private final java.util.Map<View, int[]> shrunk = new java.util.HashMap<>();
+
+    private void fitReels(boolean on) {
+        if (!on) {
+            if (!shrunk.isEmpty()) unfitReels();
+            return;
+        }
+        if (dock == null || dock.getHeight() == 0) return;
+        dock.getLocationInWindow(loc);
+        int target = loc[1] - (int) dock.getTranslationY() - dp(10);
+        String[] names = {"layout_container_main", "swipeable_tab_view_pager"};
+        for (String n : names) {
+            int id = act.getResources().getIdentifier(n, "id", act.getPackageName());
+            if (id == 0) continue;
+            View v = decor.findViewById(id);
+            if (v == null || !(v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+            int[] orig = shrunk.get(v);
+            if (orig == null) {
+                v.getLocationInWindow(loc2);
+                int extra = loc2[1] + v.getHeight() - target;
+                if (extra <= 0) continue;
+                orig = new int[]{lp.bottomMargin, lp.height, extra};
+                shrunk.put(v, orig);
+            }
+            int extra = orig[2];
+            if (lp.height == ViewGroup.LayoutParams.MATCH_PARENT || orig[1] == ViewGroup.LayoutParams.MATCH_PARENT) {
+                if (lp.bottomMargin != orig[0] + extra) {
+                    lp.bottomMargin = orig[0] + extra;
+                    v.setLayoutParams(lp);
+                }
+            } else if (orig[1] > 0 && lp.height != orig[1] - extra) {
+                lp.height = orig[1] - extra;
+                v.setLayoutParams(lp);
+            }
+        }
+    }
+
+    private void unfitReels() {
+        for (java.util.Map.Entry<View, int[]> e : shrunk.entrySet()) {
+            try {
+                View v = e.getKey();
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                lp.bottomMargin = e.getValue()[0];
+                lp.height = e.getValue()[1];
+                v.setLayoutParams(lp);
+            } catch (Throwable ignored) { }
+        }
+        shrunk.clear();
+    }
+
     private boolean onReels() {
         if (selected < 0 || selected >= igTabs.size()) return false;
         try {
@@ -475,22 +528,13 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             if (row.getLayoutParams().width != dock.getWidth()) applyDockLayout();
             layoutCapsule();
         }
-        if (header != null) header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
         boolean reels = onReels();
-        if (reels != reelsSkin) {
-            reelsSkin = reels;
-            GlassSkin skin = GlassSkin.forSurface(d, night, lensOnBar);
-            if (reels) {
-                // over dark video: a lighter veil and a soft rim, so the bar stands out
-                skin.setTint(0.9f, null);
-                skin.setFrost(Color.argb(night ? 70 : 90, 70, 74, 84));
-                skin.setRim(true);
-                skin.setContentColor(Color.argb(200, 255, 255, 255));
-            }
-            barBg = new HoleDrawable(skin);
-            glassBar.setBackground(barBg);
-            visuals();
+        // Reels has its own header over the video: the top glass stays off there
+        if (header != null) {
+            if (reels) header.off(lens, 3);
+            else header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
         }
+        fitReels(reels && igShown);
         updateLens();
     }
 
@@ -923,6 +967,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private void removeGlass() {
+        try { unfitReels(); } catch (Throwable ignored) { }
         try { if (header != null) header.restore(); } catch (Throwable ignored) { }
         header = null;
         if (collapseAnim != null) collapseAnim.cancel();
