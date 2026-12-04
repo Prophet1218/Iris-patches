@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/Prophet1218/Iris-patches/compare/v1.4.1...v1.5.0) (2026-12-04)
+
+### ✨ New Features
+
+* top glass only on Home; profile, search and messages back to stock ([35d2672](https://github.com/Prophet1218/Iris-patches/commit/35d267257f307243a4f906ba3ebe24c4a6359f81))
+
 ## [1.4.1](https://github.com/Prophet1218/Iris-patches/compare/v1.4.0...v1.4.1) (2026-12-04)
 
 ### 🐛 Bug Fixes
