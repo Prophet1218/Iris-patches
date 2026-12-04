@@ -76,6 +76,8 @@ final class HeaderGlass {
             if (v != null && v.isShown() && v.getWidth() > 0 && v.getHeight() > 0 && onScreen(v)) { found = v; break; }
         }
         if (header != null && header != found) unhide();
+        current = null;
+        currentBar = null;
         header = found;
         View h = header;
         // Home: let the feed run on behind the status bar, so the glass there has posts under it
@@ -92,6 +94,7 @@ final class HeaderGlass {
             bottom = 0f;
             if (lens != null) lens.clearSlot(slot);
         } else if (headerOn) {
+            pin(h);
             clearBackgrounds(h, 0);
             hide(h);
             h.getLocationInWindow(loc);
@@ -121,6 +124,9 @@ final class HeaderGlass {
 
     private final Set<View> hidden = Collections.newSetFromMap(new WeakHashMap<>());
     private final WeakHashMap<View, BackdropGlass> glazed = new WeakHashMap<>();
+    /** The glazed bar showing now, whose status bar part the overlay draws. */
+    private BackdropGlass current;
+    private View currentBar;
 
     /**
      * Whether [v] is across the screen: Instagram keeps the other tabs' pages laid out beside the
@@ -154,7 +160,8 @@ final class HeaderGlass {
             g.extraTop = up;
             h.invalidate();
         }
-        if (up > 0) unclipUp(h);
+        current = g;
+        currentBar = h;
         // backgrounds inside the bar as wide as it would cover the glass
         if (h instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) h;
@@ -190,7 +197,7 @@ final class HeaderGlass {
     private void pin(View h) {
         String name;
         try { name = act.getResources().getResourceEntryName(h.getId()); } catch (Throwable t) { return; }
-        if (!"profile_action_bar".equals(name) && !"explore_action_bar".equals(name)) return;
+        if (!"profile_action_bar".equals(name) && !"explore_action_bar".equals(name) && !"main_feed_action_bar".equals(name)) return;
         if (h.getTranslationY() != 0f) h.setTranslationY(0f);
         Integer top = pinnedTop.get(h);
         if (top == null || h.getTop() < top) {
@@ -311,6 +318,21 @@ final class HeaderGlass {
         @Override
         protected void onDraw(Canvas canvas) {
             View h = header;
+            BackdropGlass g = current;
+            View gb = currentBar;
+            if (g != null && gb != null && g.recorded && g.extraTop > 0 && gb.isAttachedToWindow()) {
+                getLocationInWindow(own);
+                gb.getLocationInWindow(hl);
+                float top = hl[1] - own[1];
+                int s = canvas.save();
+                canvas.clipRect(0f, top - g.extraTop, getWidth(), top);
+                canvas.translate(hl[0] - own[0], top - g.extraTop);
+                canvas.drawRenderNode(g.node);
+                canvas.restoreToCount(s);
+                g.skin.setBounds(hl[0] - own[0], Math.round(top - g.extraTop), hl[0] - own[0] + gb.getWidth(), Math.round(top));
+                g.skin.draw(canvas);
+                g.skin.setBounds(0, 0, gb.getWidth(), gb.getHeight());
+            }
             if (!visible) return;
             getLocationInWindow(own);
             content.getLocationInWindow(loc2);

@@ -21,13 +21,15 @@ import android.view.ViewGroup;
  */
 final class BackdropGlass extends Drawable {
     private final View bar;
-    private final RenderNode node = new RenderNode("iris-backdrop");
+    final RenderNode node = new RenderNode("iris-backdrop");
     private final LensEffect lens;
-    private final GlassSkin skin;
+    final GlassSkin skin;
     private final float d;
     final Drawable original;
     /** How far the glass reaches up above the bar, behind the status bar (px). */
     int extraTop = 0;
+    /** The node holds this frame's picture (the overlay may draw its status bar part). */
+    boolean recorded = false;
 
     BackdropGlass(View bar, float density, boolean night) {
         this.bar = bar;
@@ -73,12 +75,16 @@ final class BackdropGlass extends Drawable {
             float r = 24 * d;
             lens.setSlot(0, -r - 4 * d, -r - 4 * d, w + r + 4 * d, h, r, 2 * d, 1f, 0f);
             lens.apply();
+            // only the bar's own part here (Instagram clips it); the part behind the status bar is
+            // drawn by the overlay above the page, so Instagram's clipping stays as it was
             int s = canvas.save();
+            canvas.clipRect(b0);
             canvas.translate(b.left, b.top);
             canvas.drawRenderNode(node);
             canvas.restoreToCount(s);
+            recorded = true;
         }
-        skin.setBounds(b);
+        skin.setBounds(b0);
         skin.draw(canvas);
     }
 
