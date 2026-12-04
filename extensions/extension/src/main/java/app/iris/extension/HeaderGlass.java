@@ -50,8 +50,8 @@ final class HeaderGlass {
         this.lensOn = lensOn;
         // Home, profile, search and messages each have their own top bar (from the view dumps);
         // the generic action_bar_container last, it can sit hidden behind them
-        String[] names = {"main_feed_action_bar", "profile_action_bar", "explore_action_bar", "direct_inbox_action_bar",
-            "newsfeed_action_bar_container", "action_bar_container"};
+        // only Home's top bar gets glass; the other pages stay as Instagram made them
+        String[] names = {"main_feed_action_bar"};
         headerIds = new int[names.length];
         for (int i = 0; i < names.length; i++) headerIds[i] = a.getResources().getIdentifier(names[i], "id", a.getPackageName());
         ghost = new Ghost(a);

@@ -579,7 +579,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         // Reels has its own header over the video: the top glass stays off there
         if (header != null) {
             String tab = tabName();
-            if (reels || !igShown) header.off(lens, 3);
+            if (reels || !igShown || !"feed_tab".equals(tabName())) header.off(lens, 3);
             else header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
         }
         fitReels(reels && igShown);
