@@ -1,3 +1,9 @@
+## [1.2.7](https://github.com/Prophet1218/Iris-patches/compare/v1.2.6...v1.2.7) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* glass backgrounds for profile, search and messages bars; Reels fit back ([dadb30f](https://github.com/Prophet1218/Iris-patches/commit/dadb30fb89801da3952bc34b119033b505560df2))
+
 ## [1.2.6](https://github.com/Prophet1218/Iris-patches/compare/v1.2.5...v1.2.6) (2026-12-04)
 
 ### 🐛 Bug Fixes
