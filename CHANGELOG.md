@@ -1,3 +1,9 @@
+## [1.0.3](https://github.com/Prophet1218/Iris-patches/compare/v1.0.2...v1.0.3) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* hide Instagram's tab bar instead of folding it ([675117b](https://github.com/Prophet1218/Iris-patches/commit/675117b6805c5ee508562966dbb7445dc940f1ca))
+
 ## [1.0.2](https://github.com/Prophet1218/Iris-patches/compare/v1.0.1...v1.0.2) (2026-12-04)
 
 ### 🐛 Bug Fixes
