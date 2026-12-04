@@ -51,21 +51,29 @@ final class HeaderGlass {
         frost.cornerRadius = 0f;
     }
 
-    /** Called every frame; puts the band into lens slot [slot]. */
-    void frame(LensEffect lens, int slot) {
-        if (headerId == 0) return;
-        if (header == null || !header.isAttachedToWindow()) header = decor.findViewById(headerId);
+    private boolean headerOn = false;
+
+    /**
+     * Called every frame; puts the band into lens slot [slot]. [statusTop]: height of the status
+     * bar; [statusBand]: the page under the status bar is scrolled, so the status bar gets glass
+     * even when Instagram has hidden its header.
+     */
+    void frame(LensEffect lens, int slot, int statusTop, boolean statusBand) {
+        if (headerId != 0 && (header == null || !header.isAttachedToWindow())) header = decor.findViewById(headerId);
         View h = header;
-        boolean show = h != null && h.isShown() && h.getWidth() > 0 && h.getHeight() > 0;
-        if (show) {
+        float bottom = 0f;
+        headerOn = h != null && h.isShown() && h.getWidth() > 0 && h.getHeight() > 0;
+        if (headerOn) {
             clearBackgrounds(h, 0);
             if (h.getAlpha() != 0f) h.setAlpha(0f);
             h.getLocationInWindow(loc);
             content.getLocationInWindow(loc2);
-            float bottom = loc[1] - loc2[1] + h.getHeight() * h.getScaleY();
-            bandBottom = Math.max(0f, bottom);
-            show = bandBottom > 1f;
+            bottom = loc[1] - loc2[1] + h.getHeight() * h.getScaleY();
+            headerOn = bottom > statusTop + 1f;
         }
+        if (statusBand) bottom = Math.max(bottom, statusTop);
+        bandBottom = Math.max(0f, bottom);
+        boolean show = bandBottom > 1f;
         visible = show;
         if (lens != null) {
             if (show) {
@@ -123,12 +131,13 @@ final class HeaderGlass {
         @Override
         protected void onDraw(Canvas canvas) {
             View h = header;
-            if (!visible || h == null) return;
+            if (!visible) return;
             getLocationInWindow(own);
             content.getLocationInWindow(loc2);
             float top = loc2[1] - own[1];
             frost.setBounds(0, (int) top - 4, getWidth(), (int) (top + bandBottom));
             frost.draw(canvas);
+            if (!headerOn || h == null) return;
             h.getLocationInWindow(hl);
             int s = canvas.save();
             canvas.translate(hl[0] - own[0], hl[1] - own[1]);

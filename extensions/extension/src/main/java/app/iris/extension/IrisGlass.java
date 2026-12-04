@@ -355,6 +355,33 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         dock.post(() -> safe(() -> placeCapsule(false)));
     }
 
+    private int statusTop() {
+        WindowInsets in = decor.getRootWindowInsets();
+        if (in == null) return 0;
+        if (Build.VERSION.SDK_INT >= 30) return in.getInsets(WindowInsets.Type.statusBars()).top;
+        return in.getSystemWindowInsetTop();
+    }
+
+    private View topList;
+    private int topListAge = 0;
+
+    /**
+     * Glass under the status bar: on pages with the tab bar, once the list under the status bar
+     * is scrolled. Not on Reels (full-screen video).
+     */
+    private boolean statusBandWanted(boolean barShown) {
+        if (!barShown || selected < 0 || selected >= igTabs.size()) return false;
+        try {
+            int id = igTabs.get(selected).getId();
+            if (id != View.NO_ID && "clips_tab".equals(act.getResources().getResourceEntryName(id))) return false;
+        } catch (Throwable ignored) { }
+        if (topList == null || !topList.isAttachedToWindow() || !topList.isShown() || ++topListAge > 20) {
+            topListAge = 0;
+            topList = findScrollable(content, content.getWidth() / 2, statusTop() + dp(80));
+        }
+        return topList != null && topList.canScrollVertically(-1);
+    }
+
     private int navBottom() {
         WindowInsets in = decor.getRootWindowInsets();
         if (in == null) return 0;
@@ -434,7 +461,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             if (row.getLayoutParams().width != dock.getWidth()) applyDockLayout();
             layoutCapsule();
         }
-        if (header != null) header.frame(lens, 3);
+        if (header != null) header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
         updateLens();
     }
 
