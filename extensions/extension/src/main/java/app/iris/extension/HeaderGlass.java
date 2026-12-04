@@ -318,20 +318,20 @@ final class HeaderGlass {
         @Override
         protected void onDraw(Canvas canvas) {
             View h = header;
-            BackdropGlass g = current;
+            BackdropGlass bg = current;
             View gb = currentBar;
-            if (g != null && gb != null && g.recorded && g.extraTop > 0 && gb.isAttachedToWindow()) {
+            if (bg != null && gb != null && bg.recorded && bbg.extraTop > 0 && gb.isAttachedToWindow()) {
                 getLocationInWindow(own);
                 gb.getLocationInWindow(hl);
                 float top = hl[1] - own[1];
                 int s = canvas.save();
-                canvas.clipRect(0f, top - g.extraTop, getWidth(), top);
-                canvas.translate(hl[0] - own[0], top - g.extraTop);
-                canvas.drawRenderNode(g.node);
+                canvas.clipRect(0f, top - bg.extraTop, getWidth(), top);
+                canvas.translate(hl[0] - own[0], top - bg.extraTop);
+                canvas.drawRenderNode(bg.node);
                 canvas.restoreToCount(s);
-                g.skin.setBounds(hl[0] - own[0], Math.round(top - g.extraTop), hl[0] - own[0] + gb.getWidth(), Math.round(top));
-                g.skin.draw(canvas);
-                g.skin.setBounds(0, 0, gb.getWidth(), gb.getHeight());
+                bg.skin.setBounds(hl[0] - own[0], Math.round(top - bg.extraTop), hl[0] - own[0] + gb.getWidth(), Math.round(top));
+                bg.skin.draw(canvas);
+                bg.skin.setBounds(0, 0, gb.getWidth(), gb.getHeight());
             }
             if (!visible) return;
             getLocationInWindow(own);
