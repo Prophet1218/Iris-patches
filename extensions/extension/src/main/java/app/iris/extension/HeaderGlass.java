@@ -320,7 +320,7 @@ final class HeaderGlass {
             View h = header;
             BackdropGlass bg = current;
             View gb = currentBar;
-            if (bg != null && gb != null && bg.recorded && bbg.extraTop > 0 && gb.isAttachedToWindow()) {
+            if (bg != null && gb != null && bg.recorded && bg.extraTop > 0 && gb.isAttachedToWindow()) {
                 getLocationInWindow(own);
                 gb.getLocationInWindow(hl);
                 float top = hl[1] - own[1];
