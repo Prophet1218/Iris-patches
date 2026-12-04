@@ -1,3 +1,9 @@
+## [1.1.2](https://github.com/Prophet1218/Iris-patches/compare/v1.1.1...v1.1.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* glass top bar on Home, feed runs behind the status bar ([1a4c834](https://github.com/Prophet1218/Iris-patches/commit/1a4c8346a8cfd7753eb0ff44c24ee5e9ff2c748a))
+
 ## [1.1.1](https://github.com/Prophet1218/Iris-patches/compare/v1.1.0...v1.1.1) (2026-12-04)
 
 ### 🐛 Bug Fixes
