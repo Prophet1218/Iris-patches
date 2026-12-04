@@ -1,3 +1,9 @@
+## [1.2.5](https://github.com/Prophet1218/Iris-patches/compare/v1.2.4...v1.2.5) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* smooth Reels fit when swiping, no collapse on Reels, top glass only on Home ([80645bb](https://github.com/Prophet1218/Iris-patches/commit/80645bbde85f97d778ed88ce4cee9ba42b3fc380))
+
 ## [1.2.4](https://github.com/Prophet1218/Iris-patches/compare/v1.2.3...v1.2.4) (2026-12-04)
 
 ### 🐛 Bug Fixes
