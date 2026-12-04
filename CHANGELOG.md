@@ -1,3 +1,9 @@
+## [1.2.8](https://github.com/Prophet1218/Iris-patches/compare/v1.2.7...v1.2.8) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* only use the top bar that is on screen ([2b41084](https://github.com/Prophet1218/Iris-patches/commit/2b41084978ac93df95452083effda8aa0afcd677))
+
 ## [1.2.7](https://github.com/Prophet1218/Iris-patches/compare/v1.2.6...v1.2.7) (2026-12-04)
 
 ### 🐛 Bug Fixes
