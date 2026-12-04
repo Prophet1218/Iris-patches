@@ -390,11 +390,30 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
 
     private final java.util.Map<View, int[]> shrunk = new java.util.HashMap<>();
 
+    /** 0..1: how far the Reels page is shortened (animated, so a switch doesn't jump). */
+    private float fitAmount = 0f;
+    private float fitTarget = 0f;
+    private android.animation.ValueAnimator fitAnim;
+
     private void fitReels(boolean on) {
-        if (!on) {
-            if (!shrunk.isEmpty()) unfitReels();
-            return;
+        float t = on ? 1f : 0f;
+        if (t != fitTarget) {
+            fitTarget = t;
+            if (fitAnim != null) fitAnim.cancel();
+            fitAnim = android.animation.ValueAnimator.ofFloat(fitAmount, t);
+            fitAnim.setDuration(260L);
+            fitAnim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+            fitAnim.addUpdateListener(a -> safe(() -> {
+                fitAmount = (Float) a.getAnimatedValue();
+                applyFit();
+                if (fitAmount == 0f && fitTarget == 0f) unfitReels();
+            }));
+            fitAnim.start();
         }
+        if (on) applyFit();
+    }
+
+    private void applyFit() {
         if (dock == null || dock.getHeight() == 0) return;
         dock.getLocationInWindow(loc);
         int target = loc[1] - (int) dock.getTranslationY() - dp(10);
@@ -413,7 +432,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 orig = new int[]{lp.bottomMargin, lp.height, extra};
                 shrunk.put(v, orig);
             }
-            int extra = orig[2];
+            int extra = Math.round(orig[2] * fitAmount);
             if (lp.height == ViewGroup.LayoutParams.MATCH_PARENT || orig[1] == ViewGroup.LayoutParams.MATCH_PARENT) {
                 if (lp.bottomMargin != orig[0] + extra) {
                     lp.bottomMargin = orig[0] + extra;
@@ -437,6 +456,34 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             } catch (Throwable ignored) { }
         }
         shrunk.clear();
+    }
+
+    private String tabName() {
+        if (selected < 0 || selected >= igTabs.size()) return "";
+        try {
+            int id = igTabs.get(selected).getId();
+            return id == View.NO_ID ? "" : act.getResources().getResourceEntryName(id);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private final java.util.Set<String> dumpedTabs = new java.util.HashSet<>();
+
+    /** The first time each tab shows (per Instagram version), its screen is written down for tuning. */
+    private void dumpTab(String tab) {
+        if (tab.isEmpty() || dumpedTabs.contains(tab)) return;
+        dumpedTabs.add(tab);
+        decor.postDelayed(() -> {
+            try {
+                if (!tab.equals(tabName())) { dumpedTabs.remove(tab); return; }
+                SharedPreferences sp = act.getSharedPreferences("iris_glass", 0);
+                String key = "dumped_tab_" + tab + "_" + act.getPackageManager().getPackageInfo(act.getPackageName(), 0).versionName;
+                if (sp.getBoolean(key, false)) return;
+                sp.edit().putBoolean(key, true).apply();
+                ViewDump.write(act, decor, "tab=" + tab, "iris_views_" + tab + ".txt");
+            } catch (Throwable ignored) { }
+        }, 1500);
     }
 
     private boolean onReels() {
@@ -531,10 +578,15 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         boolean reels = onReels();
         // Reels has its own header over the video: the top glass stays off there
         if (header != null) {
+            String tab = tabName();
             if (reels || !igShown) header.off(lens, 3);
-            else header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
+            else if ("feed_tab".equals(tab)) header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
+            else header.statusOnly(lens, 3, statusTop(), statusBandWanted(igShown));
+            dumpTab(tab);
         }
         fitReels(reels && igShown);
+        // the bar never stays collapsed on Reels (the page has its own place for it there)
+        if (reels && collapseTarget > 0f) setCollapsed(false);
         updateLens();
     }
 
@@ -865,7 +917,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 break;
             }
             case MotionEvent.ACTION_MOVE: {
-                if (!tracking) break;
+                if (!tracking || onReels()) break;
                 float y = ev.getRawY();
                 accum += y - lastY;
                 lastY = y;

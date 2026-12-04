@@ -20,13 +20,17 @@ final class ViewDump {
     private ViewDump() {}
 
     static void write(Activity a, View root, String extra) {
+        write(a, root, extra, "iris_instagram_views.txt");
+    }
+
+    static void write(Activity a, View root, String extra, String fileName) {
         try {
             StringBuilder sb = new StringBuilder();
             sb.append("Iris glass view dump\n").append(extra).append("\n\n");
             walk(a.getResources(), root, 0, sb);
             if (Build.VERSION.SDK_INT < 29) return;
             ContentValues v = new ContentValues();
-            v.put(MediaStore.MediaColumns.DISPLAY_NAME, "iris_instagram_views.txt");
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
             v.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
             v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/");
             Uri uri = a.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);

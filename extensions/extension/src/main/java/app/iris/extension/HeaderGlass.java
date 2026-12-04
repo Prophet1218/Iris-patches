@@ -146,6 +146,15 @@ final class HeaderGlass {
         ghost.invalidate();
     }
 
+    /** No top glass, only Lucent's blur under the status bar while the page is scrolled. */
+    void statusOnly(LensEffect lens, int slot, int statusTop, boolean statusBand) {
+        off(lens, slot);
+        if (lens != null && statusBand && statusTop > 0) {
+            int tint = night ? Color.argb(90, 0, 0, 0) : Color.argb(70, 255, 255, 255);
+            lens.setTop(statusTop, 18f * d, 12f * d, tint);
+        }
+    }
+
     /** Makes the header's backgrounds transparent, so the glass shows through. */
     private void clearBackgrounds(View v, int depth) {
         Drawable bg = v.getBackground();
