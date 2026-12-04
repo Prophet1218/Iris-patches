@@ -94,6 +94,9 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     private LensEffect lens;
     private boolean night;
     private int selected = 0;
+    /** Reels is showing: dark video under the bar, so the glass gets a lighter veil and a rim. */
+    private boolean reelsSkin = false;
+    private boolean lensOnBar = false;
     private HeaderGlass header;
     private GhostIcons ghostIcons;
     private ImageView collapsedIcon;
@@ -286,6 +289,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
 
         glassBar = new FrameLayout(act);
         glassBar.setClipChildren(false);
+        lensOnBar = lensOn;
         barBg = new HoleDrawable(GlassSkin.forSurface(d, night, lensOn));
         glassBar.setBackground(barBg);
         dock.addView(glassBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START));
@@ -382,6 +386,16 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         return topList != null && topList.canScrollVertically(-1);
     }
 
+    private boolean onReels() {
+        if (selected < 0 || selected >= igTabs.size()) return false;
+        try {
+            int id = igTabs.get(selected).getId();
+            return id != View.NO_ID && "clips_tab".equals(act.getResources().getResourceEntryName(id));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private int navBottom() {
         WindowInsets in = decor.getRootWindowInsets();
         if (in == null) return 0;
@@ -462,6 +476,21 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             layoutCapsule();
         }
         if (header != null) header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
+        boolean reels = onReels();
+        if (reels != reelsSkin) {
+            reelsSkin = reels;
+            GlassSkin skin = GlassSkin.forSurface(d, night, lensOnBar);
+            if (reels) {
+                // over dark video: a lighter veil and a soft rim, so the bar stands out
+                skin.setTint(0.9f, null);
+                skin.setFrost(Color.argb(night ? 70 : 90, 70, 74, 84));
+                skin.setRim(true);
+                skin.setContentColor(Color.argb(200, 255, 255, 255));
+            }
+            barBg = new HoleDrawable(skin);
+            glassBar.setBackground(barBg);
+            visuals();
+        }
         updateLens();
     }
 

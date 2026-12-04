@@ -53,8 +53,9 @@ final class HeaderGlass {
         for (int i = 0; i < names.length; i++) headerIds[i] = a.getResources().getIdentifier(names[i], "id", a.getPackageName());
         ghost = new Ghost(a);
         decor.addView(ghost, insertAt, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        // the same glass skin as the bottom bar (capsule)
+        // the same glass skin as the bottom bar, as a full-width band
         frost = GlassSkin.forSurface(d, night, lensOn);
+        frost.cornerRadius = 0f;
     }
 
     private boolean headerOn = false;
@@ -88,16 +89,15 @@ final class HeaderGlass {
         }
         bandBottom = Math.max(0f, bottom);
         if (headerOn) {
-            // Lucent-style: a floating capsule of liquid glass behind the header, like the bottom bar
-            float top = loc[1] - loc2[1];
-            float hh = h.getHeight() * h.getScaleY();
-            float inset = Math.min(10f * d, hh * 0.12f);
-            cap.set(10f * d, Math.max(statusTop + 2f * d, top + inset), content.getWidth() - 10f * d, top + hh - inset);
-            if (cap.height() < 24f * d) headerOn = false;
+            // a full-width band from the top of the screen to the header's bottom, with the bottom
+            // bar's glass: its rounded corners are pushed off screen, so only the bottom edge bends
+            // the picture and carries the edge light
+            float r = 24f * d;
+            cap.set(-r - 4f * d, -r - 4f * d, content.getWidth() + r + 4f * d, bandBottom);
         }
         visible = headerOn;
         if (lens != null) {
-            if (headerOn) lens.setSlot(slot, cap.left, cap.top, cap.right, cap.bottom, cap.height() / 2f, 2f * d, 1f, 0f);
+            if (headerOn) lens.setSlot(slot, cap.left, cap.top, cap.right, cap.bottom, 24f * d, 2f * d, 1f, 0f);
             else lens.clearSlot(slot);
             // under the status bar: Lucent's soft blur that the page flows into
             int tint = night ? Color.argb(90, 0, 0, 0) : Color.argb(70, 255, 255, 255);
@@ -158,7 +158,7 @@ final class HeaderGlass {
             content.getLocationInWindow(loc2);
             float top = loc2[1] - own[1];
             float left = loc2[0] - own[0];
-            frost.setBounds(Math.round(left + cap.left), Math.round(top + cap.top), Math.round(left + cap.right), Math.round(top + cap.bottom));
+            frost.setBounds(Math.round(left), Math.round(top) - 4, Math.round(left) + getWidth(), Math.round(top + cap.bottom));
             frost.draw(canvas);
             if (!headerOn || h == null) return;
             h.getLocationInWindow(hl);
