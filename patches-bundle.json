@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-04T15:10:22",
-  "description": "## [1.2.0](https://github.com/Prophet1218/Iris-patches/compare/v1.1.2...v1.2.0) (2026-12-04)\n\n### ✨ New Features\n\n* Lucent-style top glass capsule, status bar blur, glass over videos ([3c405ba](https://github.com/Prophet1218/Iris-patches/commit/3c405bacc717645129d544b2c8ff47458b2f7bc5))",
-  "download_url": "https://github.com/Prophet1218/Iris-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "created_at": "2026-12-04T15:16:57",
+  "description": "## [1.2.1](https://github.com/Prophet1218/Iris-patches/compare/v1.2.0...v1.2.1) (2026-12-04)\n\n### 🐛 Bug Fixes\n\n* full-width top glass again, bar stands out on Reels ([09cc6e6](https://github.com/Prophet1218/Iris-patches/commit/09cc6e601d5ab58af9a1e268e6bbc0a42b44c3af))",
+  "download_url": "https://github.com/Prophet1218/Iris-patches/releases/download/v1.2.1/patches-1.2.1.mpp",
   "signature_download_url": "",
-  "version": "1.2.0"
+  "version": "1.2.1"
 }
