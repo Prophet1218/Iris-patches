@@ -24,7 +24,9 @@ final class HeaderGlass {
     private final FrameLayout decor;
     private final View content;
     private final float d;
-    private final int headerId;
+    /** Instagram's top bars, Home's first ("main_feed_action_bar", found thanks to HushGram). */
+    private final int[] headerIds;
+    private final FeedReach reach = new FeedReach();
     private View header;
     private final Ghost ghost;
     private final Set<Drawable> cleared = Collections.newSetFromMap(new WeakHashMap<>());
@@ -44,7 +46,9 @@ final class HeaderGlass {
         this.d = a.getResources().getDisplayMetrics().density;
         this.night = night;
         this.lensOn = lensOn;
-        headerId = a.getResources().getIdentifier("action_bar_container", "id", a.getPackageName());
+        String[] names = {"main_feed_action_bar", "action_bar_container", "explore_action_bar", "newsfeed_action_bar_container"};
+        headerIds = new int[names.length];
+        for (int i = 0; i < names.length; i++) headerIds[i] = a.getResources().getIdentifier(names[i], "id", a.getPackageName());
         ghost = new Ghost(a);
         decor.addView(ghost, insertAt, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         frost = GlassSkin.forSurface(d, night, lensOn);
@@ -59,8 +63,17 @@ final class HeaderGlass {
      * even when Instagram has hidden its header.
      */
     void frame(LensEffect lens, int slot, int statusTop, boolean statusBand) {
-        if (headerId != 0 && (header == null || !header.isAttachedToWindow())) header = decor.findViewById(headerId);
+        View found = null;
+        for (int id : headerIds) {
+            if (id == 0) continue;
+            View v = decor.findViewById(id);
+            if (v != null && v.isShown() && v.getWidth() > 0 && v.getHeight() > 0) { found = v; break; }
+        }
+        if (header != null && header != found && header.isAttachedToWindow()) header.setAlpha(1f);
+        header = found;
         View h = header;
+        // Home: let the feed run on behind the status bar, so the glass there has posts under it
+        if (h != null && statusTop > 0) reach.reach(h, statusTop);
         float bottom = 0f;
         headerOn = h != null && h.isShown() && h.getWidth() > 0 && h.getHeight() > 0;
         if (headerOn) {
@@ -108,6 +121,7 @@ final class HeaderGlass {
     void restore() {
         try {
             if (header != null) header.setAlpha(1f);
+            reach.retreat();
             for (Drawable dr : cleared) dr.setAlpha(255);
             decor.removeView(ghost);
         } catch (Throwable ignored) { }

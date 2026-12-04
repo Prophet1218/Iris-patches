@@ -19,3 +19,7 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Iris Patches includes ideas adapted from HushGram (https://github.com/SysAdminDoc/HushGram),
+licensed under the GNU General Public License v3: the id of Instagram's Home header and the
+approach of taking Home's feed up behind the status bar (FeedReach).
