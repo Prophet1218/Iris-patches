@@ -6,7 +6,23 @@ Personal patches for Morphe Manager.
 
 Liquid glass patches for Instagram: the same glass tab bar as the Iris, Lucent and Vitra apps.
 
-<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
+- **Liquid glass tab bar**: the bottom tab bar becomes a floating bar of liquid glass (blur,
+  refraction at the edges, edge light that takes the colour of what is behind it) with a spring
+  capsule that magnifies the icons under it while pressed. It collapses to a small glass circle
+  while you scroll down and comes back when you scroll up. Instagram's red dots stay red and follow
+  Instagram live. Home gets a fixed, full-width glass header and status bar with the same glass.
+  Profile, search and messages stay as Instagram made them.
+- **Glass over videos**: videos play on a TextureView instead of a SurfaceView, so the glass bars
+  refract videos too (on Reels as well) instead of looking solid over them.
+
+The glass with refraction needs Android 13 or newer; older versions get a frosted bar.
+
+### Safety
+
+If anything in the glass bar fails, Instagram's own bar comes back. If the patch's own code makes
+Instagram crash, the next start turns the refraction off, and after one more such crash the glass
+bar. A new Instagram version starts again with full glass. Errors of the patch are written to
+`Download/iris_glass_error.txt`.
 
 ### How to use these patches
 
@@ -37,4 +53,4 @@ See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation
 
 ## 📜 License
 
-UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+Iris Patches are licensed under the [GNU General Public License v3.0](LICENSE)
