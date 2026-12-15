@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/Prophet1218/Iris-patches/compare/v1.5.1...v1.6.0) (2026-12-15)
+
+### ✨ New Features
+
+* support Instagram 459.0.0.47.68, HushGram's recommended version ([27bf2f3](https://github.com/Prophet1218/Iris-patches/commit/27bf2f32bd331aa69c1d0c212531b676172255c0))
+
 ## [1.5.1](https://github.com/Prophet1218/Iris-patches/compare/v1.5.0...v1.5.1) (2026-12-15)
 
 ### 🔧 Improvements
