@@ -5,6 +5,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.patch
+import java.util.logging.Logger
 
 /**
  * Instagram's choice between a SurfaceView and a TextureView for a video: the static
@@ -29,8 +30,17 @@ val videoTexturePatch = patch(
     compatibleWith(COMPATIBILITY_INSTAGRAM)
 
     execute {
+        // A newer Instagram may have changed this method: then videos stay as they are (the glass
+        // looks solid over them) instead of the whole patching failing.
+        val method = VideoSurfaceChoiceFingerprint.methodOrNull
+        if (method == null) {
+            Logger.getLogger("GlassOverVideos").warning(
+                "Glass over videos: Instagram's video surface choice was not found in this version, skipped"
+            )
+            return@execute
+        }
         // always answer "no SurfaceView"
-        VideoSurfaceChoiceFingerprint.method.addInstructions(
+        method.addInstructions(
             0,
             """
                 const/4 v0, 0x0
